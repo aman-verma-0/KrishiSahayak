@@ -2,7 +2,7 @@
 
 ## Overview
 
-Digital Krishi Officer is an AI-powered agricultural advisory platform designed to help farmers in Kerala and other Indian states get expert farming guidance. The application provides multilingual support (English and Malayalam) and allows farmers to submit text queries and upload crop images for analysis. The system leverages OpenAI's GPT models to provide intelligent responses about pest control, weather advice, market prices, government subsidies, and general crop management.
+Digital Krishi Officer is an AI-powered agricultural advisory platform designed to help farmers in Kerala and other Indian states get expert farming guidance. The application provides multilingual support (English and Malayalam) and allows farmers to submit text queries and upload crop images for analysis. The system leverages Google's Gemini AI models to provide intelligent responses about pest control, weather advice, market prices, government subsidies, and general crop management.
 
 ## User Preferences
 
@@ -47,13 +47,15 @@ The database schema includes tables for queries and responses with support for m
 Currently, the application operates without user authentication, focusing on anonymous query submission. This design choice prioritizes accessibility for farmers who may not want to create accounts.
 
 ### AI Integration Architecture
-The system integrates with OpenAI's API for intelligent agricultural analysis:
+The system integrates with Google's Gemini API for intelligent agricultural analysis:
 
-- **Model Selection**: Uses GPT-5 as the primary language model for agricultural analysis
-- **Dual Analysis**: Supports both text-based query analysis and image-based crop analysis
-- **Structured Output**: Enforces JSON response format for consistent data processing
+- **Model Selection**: Uses Gemini 1.5 Flash as the primary language model for agricultural analysis
+- **Dual Analysis**: Supports both text-based query analysis and image-based crop analysis using Gemini's vision capabilities
+- **Structured Output**: Enforces JSON response format using Gemini's schema validation for consistent data processing
 - **Confidence Scoring**: Implements confidence levels for AI responses to indicate reliability
 - **Categorization**: Automatically categorizes queries into predefined agricultural domains
+- **Error Handling**: Robust JSON parsing with fallback mechanisms to handle malformed responses
+- **Location Context**: Enhanced location formatting to provide proper geographic context without undefined values
 
 The AI service provides structured responses with category classification, confidence scores, recommendations, and multilingual output (Malayalam and English).
 
@@ -62,7 +64,7 @@ The AI service provides structured responses with category classification, confi
 ### Core Dependencies
 - **@neondatabase/serverless**: PostgreSQL database connection for Neon serverless database
 - **drizzle-orm** and **drizzle-kit**: Type-safe ORM and migration toolkit for database operations
-- **openai**: Official OpenAI API client for GPT model integration
+- **@google/generative-ai**: Official Google Generative AI client for Gemini model integration
 - **multer**: File upload middleware for handling crop image uploads
 
 ### Frontend Dependencies
@@ -81,6 +83,20 @@ The AI service provides structured responses with category classification, confi
 ### Database and Infrastructure
 - **connect-pg-simple**: PostgreSQL session store (prepared for future session management)
 - **DATABASE_URL**: Environment variable for PostgreSQL connection string
-- **OPENAI_API_KEY**: Environment variable for OpenAI API authentication
+- **GEMINI_API_KEY**: Environment variable for Google Gemini API authentication
 
 The application is designed to be deployed on platforms that support Node.js with PostgreSQL database connectivity, with specific optimizations for Replit's development environment.
+
+## Recent Changes
+
+### September 6, 2025 - Production Readiness Fixes
+
+Made critical improvements to the Gemini AI integration for production readiness:
+
+1. **Environment Variable Validation**: Added fail-fast check for missing GEMINI_API_KEY at server startup to prevent runtime errors
+2. **Robust Error Handling**: Implemented comprehensive JSON parsing with fallback mechanisms to handle malformed AI responses
+3. **Location Context Improvements**: Fixed location string formatting to properly check for undefined values and provide meaningful geographic context
+4. **Schema Validation**: Added proper JSON schema validation using Gemini SDK's SchemaType for consistent AI responses
+5. **Service File Refactoring**: Renamed service file from `openai.ts` to `gemini.ts` for clarity and updated all imports accordingly
+
+These changes enhance the reliability and maintainability of the AI integration, ensuring the application handles edge cases gracefully in production environments.
