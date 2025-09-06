@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertQuerySchema, insertResponseSchema } from "@shared/schema";
-import { analyzeAgriculturalQuery, analyzeCropImage } from "./services/openai";
+import { analyzeAgriculturalQuery, analyzeCropImage } from "./services/gemini";
 import multer from "multer";
 
 // Configure multer for image uploads

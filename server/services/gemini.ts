@@ -1,4 +1,4 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleGenerativeAI, SchemaType } from "@google/generative-ai";
 
 // Use Google Gemini which offers free tier for agricultural analysis
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
@@ -12,14 +12,39 @@ export interface AgriculturalAnalysis {
   englishResponse?: string;
 }
 
+// Define JSON schema for consistent AI responses
+const analysisSchema = {
+  type: SchemaType.OBJECT,
+  properties: {
+    category: {
+      type: SchemaType.STRING,
+      enum: ["pest_control", "weather_advice", "market_prices", "subsidies", "crop_management", "general"]
+    },
+    confidence: {
+      type: SchemaType.NUMBER,
+      minimum: 0,
+      maximum: 1
+    },
+    recommendations: {
+      type: SchemaType.ARRAY,
+      items: { type: SchemaType.STRING }
+    },
+    malayalamResponse: { type: SchemaType.STRING },
+    englishResponse: { type: SchemaType.STRING }
+  },
+  required: ["category", "confidence", "recommendations", "malayalamResponse", "englishResponse"]
+};
+
 export async function analyzeAgriculturalQuery(
   text: string,
   language: string = "en",
   location?: { district?: string; state?: string; coordinates?: { lat: number; lng: number } }
 ): Promise<AgriculturalAnalysis> {
   try {
-    const locationContext = location 
+    const locationContext = location && location.district && location.state
       ? `Location context: ${location.district}, ${location.state}. Consider local climate, soil conditions, and seasonal factors.`
+      : location && location.coordinates
+      ? `Location context: Coordinates ${location.coordinates.lat}, ${location.coordinates.lng}. Consider local climate, soil conditions, and seasonal factors.`
       : "";
 
     const systemPrompt = `You are a knowledgeable agricultural advisor with expertise in Indian farming practices, particularly for Kerala state. You provide practical, actionable advice to farmers.
@@ -42,12 +67,38 @@ export async function analyzeAgriculturalQuery(
     const result = await model.generateContent({
       contents: [{ role: "user", parts: [{ text: prompt }] }],
       generationConfig: {
-        responseMimeType: "application/json"
+        responseMimeType: "application/json",
+        responseSchema: analysisSchema
       }
     });
 
     const responseText = result.response.text();
-    const parsedResult = JSON.parse(responseText);
+    
+    // Robust JSON parsing with fallback handling
+    let parsedResult;
+    try {
+      parsedResult = JSON.parse(responseText);
+    } catch (parseError) {
+      console.warn("Failed to parse JSON response, attempting fallback parsing:", parseError);
+      
+      // Attempt to extract JSON from the response if it's wrapped in markdown or other text
+      const jsonMatch = responseText.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        try {
+          parsedResult = JSON.parse(jsonMatch[0]);
+        } catch (secondParseError) {
+          console.error("Fallback JSON parsing also failed:", secondParseError);
+          throw new Error("Invalid JSON response from AI service");
+        }
+      } else {
+        throw new Error("No valid JSON found in AI response");
+      }
+    }
+    
+    // Validate parsed result structure
+    if (!parsedResult || typeof parsedResult !== 'object') {
+      throw new Error("AI response is not a valid object");
+    }
     
     return {
       category: parsedResult.category || "general",
@@ -69,8 +120,10 @@ export async function analyzeCropImage(
   location?: { district?: string; state?: string; coordinates?: { lat: number; lng: number } }
 ): Promise<AgriculturalAnalysis> {
   try {
-    const locationContext = location 
+    const locationContext = location && location.district && location.state
       ? `Location context: ${location.district}, ${location.state}. Consider local climate, soil conditions, and seasonal factors.`
+      : location && location.coordinates
+      ? `Location context: Coordinates ${location.coordinates.lat}, ${location.coordinates.lng}. Consider local climate, soil conditions, and seasonal factors.`
       : "";
 
     const systemPrompt = `You are an expert agricultural pathologist and crop advisor. Analyze the uploaded image for crop diseases, pests, deficiencies, or other issues.
@@ -103,12 +156,38 @@ export async function analyzeCropImage(
     const result = await model.generateContent({
       contents: [{ role: "user", parts }],
       generationConfig: {
-        responseMimeType: "application/json"
+        responseMimeType: "application/json",
+        responseSchema: analysisSchema
       }
     });
 
     const responseText = result.response.text();
-    const parsedResult = JSON.parse(responseText);
+    
+    // Robust JSON parsing with fallback handling
+    let parsedResult;
+    try {
+      parsedResult = JSON.parse(responseText);
+    } catch (parseError) {
+      console.warn("Failed to parse JSON response, attempting fallback parsing:", parseError);
+      
+      // Attempt to extract JSON from the response if it's wrapped in markdown or other text
+      const jsonMatch = responseText.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        try {
+          parsedResult = JSON.parse(jsonMatch[0]);
+        } catch (secondParseError) {
+          console.error("Fallback JSON parsing also failed:", secondParseError);
+          throw new Error("Invalid JSON response from AI service");
+        }
+      } else {
+        throw new Error("No valid JSON found in AI response");
+      }
+    }
+    
+    // Validate parsed result structure
+    if (!parsedResult || typeof parsedResult !== 'object') {
+      throw new Error("AI response is not a valid object");
+    }
     
     return {
       category: parsedResult.category || "general",
