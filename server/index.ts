@@ -3,6 +3,14 @@ import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 
 const app = express();
+
+// Fail-fast check for required environment variables
+if (!process.env.GEMINI_API_KEY) {
+  console.error("CRITICAL ERROR: GEMINI_API_KEY environment variable is not set");
+  console.error("Please set the GEMINI_API_KEY environment variable before starting the server");
+  process.exit(1);
+}
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 

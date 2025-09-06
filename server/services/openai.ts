@@ -1,9 +1,8 @@
-import OpenAI from "openai";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 
-// the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
-const openai = new OpenAI({ 
-  apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY_ENV_VAR || "default_key" 
-});
+// Use Google Gemini which offers free tier for agricultural analysis
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
+const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
 
 export interface AgriculturalAnalysis {
   category: string;
@@ -38,27 +37,27 @@ export async function analyzeAgriculturalQuery(
 
     Provide practical, location-specific advice. Include both immediate actions and preventive measures where applicable.`;
 
-    const response = await openai.chat.completions.create({
-      model: "gpt-5",
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: text }
-      ],
-      response_format: { type: "json_object" },
-      max_tokens: 1000,
+    const prompt = `${systemPrompt}\n\nUser question: ${text}`;
+
+    const result = await model.generateContent({
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      generationConfig: {
+        responseMimeType: "application/json"
+      }
     });
 
-    const result = JSON.parse(response.choices[0].message.content || "{}");
+    const responseText = result.response.text();
+    const parsedResult = JSON.parse(responseText);
     
     return {
-      category: result.category || "general",
-      confidence: Math.max(0, Math.min(1, result.confidence || 0.8)),
-      recommendations: Array.isArray(result.recommendations) ? result.recommendations : [],
-      malayalamResponse: result.malayalamResponse || "",
-      englishResponse: result.englishResponse || ""
+      category: parsedResult.category || "general",
+      confidence: Math.max(0, Math.min(1, parsedResult.confidence || 0.8)),
+      recommendations: Array.isArray(parsedResult.recommendations) ? parsedResult.recommendations : [],
+      malayalamResponse: parsedResult.malayalamResponse || "",
+      englishResponse: parsedResult.englishResponse || ""
     };
   } catch (error) {
-    console.error("OpenAI API error:", error);
+    console.error("Gemini API error:", error);
     throw new Error("Failed to analyze agricultural query: " + (error as Error).message);
   }
 }
@@ -89,40 +88,37 @@ export async function analyzeCropImage(
 
     Focus on practical, implementable solutions. Include organic and chemical treatment options where applicable.`;
 
-    const userContent = [
+    const prompt = `${systemPrompt}\n\nUser question: ${text || "Please analyze this crop image and provide diagnosis and treatment recommendations."}`;
+
+    const parts = [
       {
-        type: "text" as const,
-        text: text || "Please analyze this crop image and provide diagnosis and treatment recommendations."
-      },
-      {
-        type: "image_url" as const,
-        image_url: {
-          url: `data:image/jpeg;base64,${base64Image}`
+        inlineData: {
+          data: base64Image,
+          mimeType: "image/jpeg"
         }
-      }
+      },
+      { text: prompt }
     ];
 
-    const response = await openai.chat.completions.create({
-      model: "gpt-5",
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userContent }
-      ],
-      response_format: { type: "json_object" },
-      max_tokens: 1000,
+    const result = await model.generateContent({
+      contents: [{ role: "user", parts }],
+      generationConfig: {
+        responseMimeType: "application/json"
+      }
     });
 
-    const result = JSON.parse(response.choices[0].message.content || "{}");
+    const responseText = result.response.text();
+    const parsedResult = JSON.parse(responseText);
     
     return {
-      category: result.category || "general",
-      confidence: Math.max(0, Math.min(1, result.confidence || 0.8)),
-      recommendations: Array.isArray(result.recommendations) ? result.recommendations : [],
-      malayalamResponse: result.malayalamResponse || "",
-      englishResponse: result.englishResponse || ""
+      category: parsedResult.category || "general",
+      confidence: Math.max(0, Math.min(1, parsedResult.confidence || 0.8)),
+      recommendations: Array.isArray(parsedResult.recommendations) ? parsedResult.recommendations : [],
+      malayalamResponse: parsedResult.malayalamResponse || "",
+      englishResponse: parsedResult.englishResponse || ""
     };
   } catch (error) {
-    console.error("OpenAI Vision API error:", error);
+    console.error("Gemini Vision API error:", error);
     throw new Error("Failed to analyze crop image: " + (error as Error).message);
   }
 }
