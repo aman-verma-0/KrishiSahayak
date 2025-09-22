@@ -1,0 +1,475 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Krishi Officer - AI Agricultural Advisory</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                borderRadius: {
+                    lg: "var(--radius)",
+                    md: "calc(var(--radius) - 2px)",
+                    sm: "calc(var(--radius) - 4px)",
+                },
+                colors: {
+                    background: "var(--background)",
+                    foreground: "var(--foreground)",
+                    card: {
+                        DEFAULT: "var(--card)",
+                        foreground: "var(--card-foreground)",
+                    },
+                    popover: {
+                        DEFAULT: "var(--popover)",
+                        foreground: "var(--popover-foreground)",
+                    },
+                    primary: {
+                        DEFAULT: "var(--primary)",
+                        foreground: "var(--primary-foreground)",
+                    },
+                    secondary: {
+                        DEFAULT: "var(--secondary)",
+                        foreground: "var(--secondary-foreground)",
+                    },
+                    muted: {
+                        DEFAULT: "var(--muted)",
+                        foreground: "var(--muted-foreground)",
+                    },
+                    accent: {
+                        DEFAULT: "var(--accent)",
+                        foreground: "var(--accent-foreground)",
+                    },
+                    destructive: {
+                        DEFAULT: "var(--destructive)",
+                        foreground: "var(--destructive-foreground)",
+                    },
+                    border: "var(--border)",
+                    input: "var(--input)",
+                    ring: "var(--ring)",
+                },
+                fontFamily: {
+                    sans: ["var(--font-sans)"],
+                }
+            },
+        }
+    };
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --font-sans: 'Inter', system-ui, sans-serif;
+            --radius: 12px;
+            
+            /* Agricultural Theme Colors */
+            --background: hsl(120 20% 98%);
+            --foreground: hsl(120 10% 15%);
+            --card: hsl(0 0% 100%);
+            --card-foreground: hsl(120 10% 15%);
+            --popover: hsl(0 0% 100%);
+            --popover-foreground: hsl(120 10% 15%);
+            --primary: hsl(122 39% 49%);
+            --primary-foreground: hsl(0 0% 98%);
+            --secondary: hsl(120 20% 90%);
+            --secondary-foreground: hsl(120 10% 25%);
+            --muted: hsl(120 20% 96%);
+            --muted-foreground: hsl(120 10% 45%);
+            --accent: hsl(45 93% 47%);
+            --accent-foreground: hsl(120 10% 15%);
+            --destructive: hsl(0 62% 50%);
+            --destructive-foreground: hsl(0 0% 98%);
+            --border: hsl(120 20% 88%);
+            --input: hsl(120 20% 92%);
+            --ring: hsl(122 39% 49%);
+        }
+        
+        .loading {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .chat-bubble {
+            max-width: 85%;
+            word-wrap: break-word;
+        }
+        
+        .file-upload-area {
+            transition: all 0.2s ease;
+        }
+        
+        .file-upload-area:hover {
+            background: var(--muted);
+        }
+    </style>
+</head>
+<body class="bg-background text-foreground font-sans">
+    <!-- @COMPONENT: Header [Simple header with logo and title] -->
+    <header class="bg-primary text-primary-foreground shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 py-4 flex items-center gap-3">
+            <div class="bg-primary-foreground text-primary rounded-full p-2">
+                <i class="fas fa-seedling text-xl"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold">Digital Krishi Officer</h1>
+                <p class="text-sm opacity-90">AI-Powered Agricultural Advisory</p>
+            </div>
+        </div>
+    </header>
+    <!-- @END_COMPONENT: Header -->
+
+    <div class="max-w-4xl mx-auto px-4 py-6">
+        <!-- @COMPONENT: LocationBanner [Shows current location context] -->
+        <div class="bg-accent/10 border border-accent/20 rounded-lg p-4 mb-6 flex items-center gap-3">
+            <i class="fas fa-map-marker-alt text-accent text-lg"></i>
+            <div>
+                <p class="font-medium text-accent-foreground">Kerala, Kottayam District</p>
+                <p class="text-sm text-muted-foreground">Monsoon Season • Rice Growing Period</p>
+            </div>
+            <button class="ml-auto text-accent hover:bg-accent/10 p-2 rounded-md transition-colors">
+                <i class="fas fa-edit"></i>
+            </button>
+        </div>
+        <!-- @END_COMPONENT: LocationBanner -->
+
+        <!-- @COMPONENT: QuickActions [Common query shortcuts] -->
+        <div class="mb-6">
+            <h2 class="text-lg font-semibold mb-3">Quick Questions</h2>
+            <div class="grid grid-cols-2 gap-3">
+                <button class="bg-card border border-border rounded-lg p-4 hover:bg-muted transition-colors text-left">
+                    <i class="fas fa-bug text-primary text-lg mb-2 block"></i>
+                    <p class="font-medium text-sm">Pest Control</p>
+                    <p class="text-xs text-muted-foreground">Identify & treat crop pests</p>
+                </button>
+                <button class="bg-card border border-border rounded-lg p-4 hover:bg-muted transition-colors text-left">
+                    <i class="fas fa-cloud-rain text-primary text-lg mb-2 block"></i>
+                    <p class="font-medium text-sm">Weather Advice</p>
+                    <p class="text-xs text-muted-foreground">Planting & harvesting timing</p>
+                </button>
+                <button class="bg-card border border-border rounded-lg p-4 hover:bg-muted transition-colors text-left">
+                    <i class="fas fa-coins text-primary text-lg mb-2 block"></i>
+                    <p class="font-medium text-sm">Market Prices</p>
+                    <p class="text-xs text-muted-foreground">Current crop prices</p>
+                </button>
+                <button class="bg-card border border-border rounded-lg p-4 hover:bg-muted transition-colors text-left">
+                    <i class="fas fa-hand-holding-usd text-primary text-lg mb-2 block"></i>
+                    <p class="font-medium text-sm">Subsidies</p>
+                    <p class="text-xs text-muted-foreground">Available government schemes</p>
+                </button>
+            </div>
+        </div>
+        <!-- @END_COMPONENT: QuickActions -->
+
+        <!-- @COMPONENT: ChatInterface [Main query interface] -->
+        <div class="bg-card border border-border rounded-lg shadow-sm">
+            <!-- Chat Messages Area -->
+            <div class="p-4 max-h-96 overflow-y-auto space-y-4" id="chatMessages">
+                <!-- Welcome Message -->
+                <div class="flex items-start gap-3">
+                    <div class="bg-primary text-primary-foreground rounded-full p-2 flex-shrink-0">
+                        <i class="fas fa-robot text-sm"></i>
+                    </div>
+                    <div class="chat-bubble bg-muted rounded-lg p-3">
+                        <p class="text-sm">Hello! I'm your Digital Krishi Officer. You can ask me any farming question in Malayalam or English. I can help with pest control, weather advice, market prices, and more!</p>
+                        <p class="text-sm mt-2 text-muted-foreground">Malayalam: നമസ്കാരം! കൃഷിയുമായി ബന്ധപ്പെട്ട് എന്തെങ്കിലും ചോദ്യങ്ങളുണ്ടോ?</p>
+                    </div>
+                </div>
+
+                <!-- Sample User Query -->
+                <div class="flex items-start gap-3 justify-end">
+                    <div class="chat-bubble bg-primary text-primary-foreground rounded-lg p-3">
+                        <p class="text-sm">എന്റെ വാഴയിലെ ഇലകളിൽ പാടുകൾ കാണുന്നു. എന്താണ് ചെയ്യേണ്ടത്?</p>
+                        <p class="text-xs mt-1 opacity-80">I see spots on my banana leaves. What should I do?</p>
+                    </div>
+                    <div class="bg-secondary text-secondary-foreground rounded-full p-2 flex-shrink-0">
+                        <i class="fas fa-user text-sm"></i>
+                    </div>
+                </div>
+
+                <!-- AI Response with Image Analysis -->
+                <div class="flex items-start gap-3">
+                    <div class="bg-primary text-primary-foreground rounded-full p-2 flex-shrink-0">
+                        <i class="fas fa-robot text-sm"></i>
+                    </div>
+                    <div class="chat-bubble bg-muted rounded-lg p-3">
+                        <p class="text-sm font-medium mb-2">Based on your description, this could be leaf spot disease. Here's my advice:</p>
+                        <ul class="text-sm space-y-1 mb-3">
+                            <li>• Remove affected leaves immediately</li>
+                            <li>• Apply copper-based fungicide (Bordeaux mixture)</li>
+                            <li>• Ensure proper drainage around plants</li>
+                            <li>• Avoid overhead watering</li>
+                        </ul>
+                        <p class="text-sm text-muted-foreground">Malayalam: രോഗബാധിതമായ ഇലകൾ നീക്കം ചെയ്യുക, കോപ്പർ അടിസ്ഥാനമാക്കിയ കുമിൾനാശിനി പ്രയോഗിക്കുക.</p>
+                        <div class="mt-3 pt-3 border-t border-border">
+                            <p class="text-xs text-muted-foreground">💡 For better diagnosis, you can upload a photo of the affected leaves</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Loading state (initially hidden) -->
+                <div class="flex items-start gap-3 hidden" id="loadingMessage">
+                    <div class="bg-primary text-primary-foreground rounded-full p-2 flex-shrink-0">
+                        <i class="fas fa-robot text-sm"></i>
+                    </div>
+                    <div class="chat-bubble bg-muted rounded-lg p-3">
+                        <div class="flex items-center gap-2">
+                            <div class="w-2 h-2 bg-primary rounded-full loading"></div>
+                            <div class="w-2 h-2 bg-primary rounded-full loading" style="animation-delay: 0.2s;"></div>
+                            <div class="w-2 h-2 bg-primary rounded-full loading" style="animation-delay: 0.4s;"></div>
+                            <span class="text-sm text-muted-foreground ml-2">AI is thinking...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- File Upload Area -->
+            <div class="px-4 pb-2">
+                <div class="file-upload-area border-2 border-dashed border-border rounded-lg p-4 text-center cursor-pointer" id="fileUpload">
+                    <i class="fas fa-camera text-2xl text-muted-foreground mb-2 block"></i>
+                    <p class="text-sm font-medium">Upload crop/pest image for better diagnosis</p>
+                    <p class="text-xs text-muted-foreground">Tap to take photo or select from gallery</p>
+                    <input type="file" accept="image/*" class="hidden" id="imageInput" capture="environment">
+                </div>
+                
+                <!-- Preview uploaded image -->
+                <div class="mt-3 hidden" id="imagePreview">
+                    <div class="relative inline-block">
+                        <img id="previewImg" class="rounded-lg max-w-full h-32 object-cover border border-border">
+                        <button class="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full w-6 h-6 flex items-center justify-center text-xs" id="removeImage">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="p-4 border-t border-border">
+                <div class="flex gap-3 items-end">
+                    <div class="flex-1">
+                        <!-- Language Toggle -->
+                        <div class="flex gap-1 mb-2">
+                            <button class="text-xs px-2 py-1 rounded bg-primary text-primary-foreground" id="malayalamToggle">മലയാളം</button>
+                            <button class="text-xs px-2 py-1 rounded bg-secondary text-secondary-foreground" id="englishToggle">English</button>
+                        </div>
+                        
+                        <div class="relative">
+                            <textarea 
+                                id="queryInput"
+                                placeholder="Ask your farming question in Malayalam or English..."
+                                class="w-full p-3 pr-12 border border-input rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-ring bg-background"
+                                rows="2"
+                                data-implementation="Should support Malayalam and English input with auto-detection"
+                            ></textarea>
+                            <button class="absolute right-2 bottom-2 p-2 text-muted-foreground hover:text-foreground" id="voiceInput">
+                                <i class="fas fa-microphone" data-implementation="Should implement voice recording with Malayalam language support"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <button 
+                        id="sendButton"
+                        class="bg-primary text-primary-foreground px-6 py-3 rounded-lg font-medium hover:bg-primary/90 transition-colors flex items-center gap-2"
+                        data-implementation="Should validate input and send to AI API"
+                    >
+                        <i class="fas fa-paper-plane"></i>
+                        <span class="hidden sm:inline">Send</span>
+                    </button>
+                </div>
+                
+                <div class="flex items-center justify-between mt-3 text-xs text-muted-foreground">
+                    <span>Powered by AI • Responses in 2-3 seconds</span>
+                    <span id="charCount">0/500</span>
+                </div>
+            </div>
+        </div>
+        <!-- @END_COMPONENT: ChatInterface -->
+
+        <!-- @COMPONENT: RecentQueries [Query history] -->
+        <div class="mt-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-semibold">Recent Questions</h2>
+                <button class="text-sm text-primary hover:underline">View all</button>
+            </div>
+            
+            <div class="space-y-3">
+                <div class="bg-card border border-border rounded-lg p-4 hover:bg-muted transition-colors cursor-pointer">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex-1">
+                            <p class="text-sm font-medium">Rice blast disease treatment</p>
+                            <p class="text-xs text-muted-foreground mt-1">നെല്ലിലെ ബ്ലാസ്റ്റ് രോഗത്തിന് എന്ത് ചികിത്സ?</p>
+                        </div>
+                        <span class="text-xs text-muted-foreground">2h ago</span>
+                    </div>
+                </div>
+                
+                <div class="bg-card border border-border rounded-lg p-4 hover:bg-muted transition-colors cursor-pointer">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex-1">
+                            <p class="text-sm font-medium">Coconut tree fertilizer schedule</p>
+                            <p class="text-xs text-muted-foreground mt-1">തെങ്ങിന് വളപ്രയോഗത്തിന്റെ സമയം എപ്പോൾ?</p>
+                        </div>
+                        <span class="text-xs text-muted-foreground">1d ago</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- @END_COMPONENT: RecentQueries -->
+
+        <!-- @COMPONENT: Footer [Contact and escalation options] -->
+        <footer class="mt-8 pt-6 border-t border-border">
+            <div class="bg-accent/10 border border-accent/20 rounded-lg p-4 mb-4">
+                <div class="flex items-center gap-3">
+                    <i class="fas fa-info-circle text-accent text-lg"></i>
+                    <div>
+                        <p class="font-medium text-accent-foreground">Need Human Expert?</p>
+                        <p class="text-sm text-muted-foreground">Complex queries can be escalated to local Krishi Bhavan officers</p>
+                    </div>
+                    <button class="ml-auto bg-accent text-accent-foreground px-4 py-2 rounded-md text-sm font-medium hover:bg-accent/90 transition-colors">
+                        Contact Officer
+                    </button>
+                </div>
+            </div>
+            
+            <div class="text-center text-sm text-muted-foreground">
+                <p>Digital Krishi Officer • Always learning, always helping</p>
+                <p class="mt-1">Supported by Department of Agriculture, Kerala</p>
+            </div>
+        </footer>
+        <!-- @END_COMPONENT: Footer -->
+    </div>
+
+    <script>
+        (function() {
+            // File upload handling
+            const fileUpload = document.getElementById('fileUpload');
+            const imageInput = document.getElementById('imageInput');
+            const imagePreview = document.getElementById('imagePreview');
+            const previewImg = document.getElementById('previewImg');
+            const removeImage = document.getElementById('removeImage');
+
+            fileUpload.addEventListener('click', () => {
+                imageInput.click();
+            });
+
+            imageInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        previewImg.src = e.target.result;
+                        imagePreview.classList.remove('hidden');
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            removeImage.addEventListener('click', () => {
+                imagePreview.classList.add('hidden');
+                imageInput.value = '';
+            });
+
+            // Language toggle
+            const malayalamToggle = document.getElementById('malayalamToggle');
+            const englishToggle = document.getElementById('englishToggle');
+            const queryInput = document.getElementById('queryInput');
+
+            malayalamToggle.addEventListener('click', () => {
+                malayalamToggle.classList.add('bg-primary', 'text-primary-foreground');
+                malayalamToggle.classList.remove('bg-secondary', 'text-secondary-foreground');
+                englishToggle.classList.add('bg-secondary', 'text-secondary-foreground');
+                englishToggle.classList.remove('bg-primary', 'text-primary-foreground');
+                queryInput.placeholder = 'കൃഷിയുമായി ബന്ധപ്പെട്ട് നിങ്ങളുടെ ചോദ്യം ചോദിക്കുക...';
+            });
+
+            englishToggle.addEventListener('click', () => {
+                englishToggle.classList.add('bg-primary', 'text-primary-foreground');
+                englishToggle.classList.remove('bg-secondary', 'text-secondary-foreground');
+                malayalamToggle.classList.add('bg-secondary', 'text-secondary-foreground');
+                malayalamToggle.classList.remove('bg-primary', 'text-primary-foreground');
+                queryInput.placeholder = 'Ask your farming question in Malayalam or English...';
+            });
+
+            // Character count
+            const charCount = document.getElementById('charCount');
+            queryInput.addEventListener('input', () => {
+                charCount.textContent = `${queryInput.value.length}/500`;
+            });
+
+            // Send button handling
+            const sendButton = document.getElementById('sendButton');
+            const chatMessages = document.getElementById('chatMessages');
+            const loadingMessage = document.getElementById('loadingMessage');
+
+            sendButton.addEventListener('click', () => {
+                const query = queryInput.value.trim();
+                if (query) {
+                    // Add user message
+                    const userMessage = document.createElement('div');
+                    userMessage.className = 'flex items-start gap-3 justify-end fade-in';
+                    userMessage.innerHTML = `
+                        <div class="chat-bubble bg-primary text-primary-foreground rounded-lg p-3">
+                            <p class="text-sm">${query}</p>
+                        </div>
+                        <div class="bg-secondary text-secondary-foreground rounded-full p-2 flex-shrink-0">
+                            <i class="fas fa-user text-sm"></i>
+                        </div>
+                    `;
+                    chatMessages.appendChild(userMessage);
+
+                    // Show loading
+                    loadingMessage.classList.remove('hidden');
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+
+                    // Clear input
+                    queryInput.value = '';
+                    charCount.textContent = '0/500';
+
+                    // TODO: Implement API call to agriculture AI service
+                    // Simulate AI response after 2 seconds
+                    setTimeout(() => {
+                        loadingMessage.classList.add('hidden');
+                        
+                        const aiResponse = document.createElement('div');
+                        aiResponse.className = 'flex items-start gap-3 fade-in';
+                        aiResponse.innerHTML = `
+                            <div class="bg-primary text-primary-foreground rounded-full p-2 flex-shrink-0">
+                                <i class="fas fa-robot text-sm"></i>
+                            </div>
+                            <div class="chat-bubble bg-muted rounded-lg p-3">
+                                <p class="text-sm">Thank you for your question! I'm analyzing your query and will provide detailed agricultural advice shortly. For immediate assistance, you can also contact your local Krishi Bhavan.</p>
+                            </div>
+                        `;
+                        chatMessages.appendChild(aiResponse);
+                        chatMessages.scrollTop = chatMessages.scrollHeight;
+                    }, 2000);
+                }
+            });
+
+            // Voice input placeholder
+            const voiceInput = document.getElementById('voiceInput');
+            voiceInput.addEventListener('click', () => {
+                // TODO: Implement voice recording with Malayalam support
+                alert('Voice input feature will be implemented with Malayalam language support');
+            });
+
+            // Quick action buttons
+            const quickButtons = document.querySelectorAll('.grid button');
+            quickButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const buttonText = button.querySelector('p').textContent;
+                    queryInput.value = `I need help with ${buttonText.toLowerCase()}`;
+                    queryInput.focus();
+                });
+            });
+        })();
+    </script>
+</body>
+</html>
